@@ -1,0 +1,34 @@
+name: sync upstream
+
+on:
+  schedule:
+    - cron: '17 3 * * *'   # daily, 03:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Fast-forward main from upstream
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/mannietech15/system-design-mastery.git
+          git fetch upstream --prune --tags
+          if git merge-base --is-ancestor origin/main upstream/main; then
+            git push origin refs/remotes/upstream/main:refs/heads/main
+            git push origin --tags || true
+            echo "main updated to $(git rev-parse --short upstream/main)"
+          else
+            echo "::warning::upstream is not a fast-forward of main; skipping (local changes kept)"
+          fi
